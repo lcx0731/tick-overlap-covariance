@@ -1,0 +1,46 @@
+name: Test covariance estimators and reproduce the experiment
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      matrix:
+        python-version: ["3.11", "3.13"]
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: ${{ matrix.python-version }}
+      - run: python -m pip install -r requirements.txt
+      - run: python -m pip install --no-deps .
+      - run: python -m pip check
+      - run: python -m pytest -q
+      - run: tick-covariance --output reproduced
+      - name: Compare numerical report with the published run
+        run: |
+          python - <<'PY'
+          import json
+          import math
+          from pathlib import Path
+
+          def compare(a, b):
+              if isinstance(a, dict):
+                  assert a.keys() == b.keys()
+                  for k in a:
+                      compare(a[k], b[k])
+              elif isinstance(a, list):
+                  for x, y in zip(a, b, strict=True):
+                      compare(x, y)
+              elif isinstance(a, float):
+                  assert math.isclose(a, b, abs_tol=1e-9, rel_tol=1e-9), (a, b)
+              else:
+                  assert a == b, (a, b)
+
+          compare(json.loads(Path("results/metrics.json").read_text()),
+                  json.loads(Path("reproduced/metrics.json").read_text()))
+          PY

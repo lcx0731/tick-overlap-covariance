@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tick-overlap-covariance"
+version = "0.1.0"
+description = "Asynchronous tick covariance with conditional Gaussian moments"
+requires-python = ">=3.11"
+license = "MIT"
+readme = "README.md"
+dependencies = ["numpy==2.2.6", "matplotlib==3.11.2"]
+
+[project.scripts]
+tick-covariance = "tickcov.experiment:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
